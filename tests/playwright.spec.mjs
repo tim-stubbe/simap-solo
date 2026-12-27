@@ -1,11 +1,15 @@
 // E2E mit Playwright (chromium aus dem lokalen Playwright-Cache, sonst System-Chromium).
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 const PORT = process.env.PORT || 3100;
 const BASE = `http://127.0.0.1:${PORT}`;
-const server = spawn('node', ['server.js'], { env: { ...process.env, PORT, SIMAP_DEMO: '1' }, stdio: 'pipe' });
+const dataDir = mkdtempSync(join(tmpdir(), 'simap-e2e-'));
+const server = spawn('node', ['server.js'], { env: { ...process.env, PORT, SIMAP_DEMO: '1', SIMAP_USERS_FILE: join(dataDir, 'users.json') }, stdio: 'pipe' });
 let browser;
 const results = [];
 function check(name, ok, extra = '') { results.push([name, ok, extra]); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); }
@@ -25,17 +29,38 @@ try {
   check('hero sichtbar', await page.locator('h1').isVisible());
   check('kein horizontaler Overflow (Desktop)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 
+  // Quellenwahl vorhanden
+  check('Quellenwahl vorhanden (SIMAP, SubReport, TED, VMP)', await page.locator('#sourceSelect option').count() === 4);
   // Demo laden
-  await page.click('#demoLink');
+  await page.click('[data-demo-source="simap"]');
   await page.waitForSelector('#tenderResult:not([hidden])');
   check('Demo-Tender angezeigt', (await page.locator('#tenderResult').innerText()).includes('Demo'));
-  // Analyse
+  // DE-Demo (SubReport) laden + analysieren
+  await page.click('[data-demo-source="subreport"]');
+  await page.waitForFunction(() => document.querySelector('#tenderResult').innerText.includes('SubReport'));
+  const deText = await page.locator('#tenderResult').innerText();
+  check('DE-Demo (SubReport) angezeigt', deText.includes('Demo') && deText.includes('2027-03-01'));
+  await page.fill('#skills', 'Zertifizierung, Fachausweis');
+  await page.click('#profileForm button[type=submit]');
+  await page.waitForSelector('#analysisResult:not([hidden])');
+  const deAnalysis = await page.locator('#analysisResult').innerText();
+  check('DE-Demo-Analyse GO mit Entwurf-Kennzeichnung', /GO/.test(deAnalysis) && /Entwurf/.test(deAnalysis));
+  check('DE-Demo-Checkliste gerendert', await page.locator('#checklistArea input[type=checkbox]').count() > 0);
+  // Analyse (CH-Demo erneut laden, dann analysieren)
+  await page.click('[data-demo-source="simap"]');
+  await page.waitForFunction(() => document.querySelector('#tenderResult').innerText.includes('SIMAP'));
   await page.fill('#skills', 'Zertifizierung, Fachausweis');
   await page.click('#profileForm button[type=submit]');
   await page.waitForSelector('#analysisResult:not([hidden])');
   const analysisText = await page.locator('#analysisResult').innerText();
   check('Analyse GO mit Entwurf-Kennzeichnung', /GO/.test(analysisText) && /Entwurf/.test(analysisText));
   check('Checkliste gerendert', await page.locator('#checklistArea input[type=checkbox]').count() > 0);
+  // Fallback-Hinweis: ungültiger Link für gewählte Quelle → klare Fehlermeldung
+  await page.selectOption('#sourceSelect', 'ted');
+  await page.fill('#simapUrl', 'https://www.simap.ch/show?entity=1');
+  await page.click('#tenderForm button[type=submit]');
+  await page.waitForFunction(() => !document.querySelector('#tenderError').hidden);
+  check('Fallback-/Fehlerhinweis bei falscher Quelle', (await page.locator('#tenderError').innerText()).includes('ted.europa.eu'));
   // Fristen
   await page.fill('#dlSubmit', '2027-02-15'); await page.fill('#dlQuestion', '2027-02-08');
   await page.click('#deadlineForm button[type=submit]');
@@ -51,8 +76,30 @@ try {
   await page.click('#toOfferBtn');
   await page.waitForSelector('#offerArea pre');
   check('Offerte-Entwurf enthält Referenz', (await page.locator('#offerArea').innerText()).includes('Strassenbeleuchtung Gemeinde X'));
-  check('Freemium-Zähler sichtbar', (await page.locator('#counterLine').innerText()).includes('1 von 3'));
+  check('Freemium-Zähler pro Konto sichtbar', (await page.locator('#counterLine').innerText()).includes('pro Konto'));
   await page.screenshot({ path: 'shots/desktop.png', fullPage: true });
+
+  // Konto: Registrierung, Abo-Status, Abonnieren ohne Keys → Hinweis
+  await page.goto(BASE + '#konto', { waitUntil: 'networkidle' });
+  await page.fill('#regEmail', 'e2e@test.ch');
+  await page.fill('#regPassword', 'passwort-1');
+  await page.click('#registerForm button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  check('Registrierung meldet Konto an', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
+  check('Abo-Status inaktiv', (await page.locator('#subscriptionBadge').innerText()).includes('inaktiv'));
+  check('Zähler pro Konto nach Registrierung', (await page.locator('#counterLine').innerText()).includes('0 von 3'));
+  await page.click('#subscribeBtn');
+  await page.waitForFunction(() => document.querySelector('#billingError').hidden === false, null, { timeout: 10000 });
+  check('Abonnieren ohne Stripe-Keys → Hinweis statt Crash', (await page.locator('#billingError').innerText()).includes('nicht konfiguriert'));
+  await page.click('#logoutBtn');
+  await page.waitForFunction(() => document.querySelector('#authArea').hidden === false, null, { timeout: 10000 });
+  check('Ausloggen zeigt Login-Formular', await page.locator('#loginForm').isVisible());
+  await page.fill('#loginEmail', 'e2e@test.ch');
+  await page.fill('#loginPassword', 'passwort-1');
+  await page.click('#loginForm button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  check('Login wiederhergestellt', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
+  await page.screenshot({ path: 'shots/desktop-konto.png', fullPage: true });
 
   // Mobile + Drawer
   const m = await browser.newPage({ viewport: { width: 390, height: 844 } });

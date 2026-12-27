@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <a href="#referenzen">Referenzen</a>
       <a href="#offerte">Offerte</a>
       <a href="#preise">Preise</a>
+      <a href="#konto">Konto</a>
     </nav>
   </div>
 </header>
@@ -37,18 +38,25 @@ document.addEventListener('DOMContentLoaded', () => {
   <section class="hero wrap" id="top" aria-labelledby="hero-heading">
     <div class="hero-copy">
       <p class="eyebrow">Für Solo-Freelancer und Ein-Personen-Firmen</p>
-      <h1 id="hero-heading" data-enter>SIMAP-Link einfügen. Go oder No-Go — mit Begründung.</h1>
-      <p class="lede" data-enter>Prüfe in wenigen Minuten, ob sich eine öffentliche Ausschreibung für dich lohnt: Entscheidung, Eignungs-Checkliste, Fristen und ein Offerte-Entwurf aus deinen Referenzen. 3 Analysen gratis.</p>
+      <h1 id="hero-heading" data-enter>Ausschreibungs-Link einfügen. Go oder No-Go — mit Begründung.</h1>
+      <p class="lede" data-enter>Prüfe in wenigen Minuten, ob sich eine öffentliche Ausschreibung für dich lohnt: Entscheidung, Eignungs-Checkliste, Fristen und ein Offerte-Entwurf aus deinen Referenzen. Quellen: SIMAP (CH), SubReport, TED und Vergabeplattform Bund. 3 Analysen gratis.</p>
       <form id="tenderForm" data-enter novalidate>
-        <label for="simapUrl">SIMAP-Link</label>
+        <label for="sourceSelect">Quelle</label>
+        <select id="sourceSelect" name="source">
+          <option value="simap">SIMAP (Schweiz)</option>
+          <option value="subreport">SubReport (Deutschland)</option>
+          <option value="ted">TED – Tenders Electronic Daily (EU)</option>
+          <option value="vmp">Vergabeplattform Bund (Deutschland)</option>
+        </select>
+        <label for="simapUrl">Link zur Ausschreibung</label>
         <div class="form-row">
-          <input id="simapUrl" name="simapUrl" type="url" inputmode="url" placeholder="https://www.simap.ch/… (Ausschreibung)" autocomplete="url" required>
+          <input id="simapUrl" name="simapUrl" type="url" inputmode="url" placeholder="https://www.simap.ch/… oder https://www.subreport.de/…" autocomplete="url" required>
           <button class="btn btn-primary" type="submit">Ausschreibung laden</button>
         </div>
-        <p class="hint">Beispiel: <button type="button" class="linklike" id="demoLink">Demo-Ausschreibung laden</button> — Demo-Daten werden immer als Demo gekennzeichnet.</p>
+        <p class="hint">Demo je Quelle: <button type="button" class="linklike" data-demo-source="simap">SIMAP (CH)</button> · <button type="button" class="linklike" data-demo-source="subreport">SubReport (DE)</button> · <button type="button" class="linklike" data-demo-source="ted">TED</button> · <button type="button" class="linklike" data-demo-source="vmp">Vergabeplattform Bund</button> — Demo-Daten werden immer als Demo gekennzeichnet.</p>
         <p class="form-error" id="tenderError" role="alert" hidden></p>
       </form>
-      <p class="hero-note" data-enter>Alle Analysen sind <strong>Entwürfe</strong> — keine Garantie, keine Zusage. Die Original-Ausschreibung auf SIMAP bleibt massgeblich.</p>
+      <p class="hero-note" data-enter>Alle Analysen sind <strong>Entwürfe</strong> — keine Garantie, keine Zusage. Die Original-Ausschreibung auf der gewählten Quelle bleibt massgeblich.</p>
     </div>
     <div class="app-frame" data-enter aria-label="Vorschau der Analyse-Oberfläche">
       <p class="app-frame-title">Analyse-Vorschau</p>
@@ -129,16 +137,54 @@ document.addEventListener('DOMContentLoaded', () => {
     <p class="section-intro">3 Analysen gratis, danach bewusst unter den Team-Tarifen. Die Zahlungsfunktion ist ein Platzhalter — es wird nichts belastet.</p>
     <div class="price-grid">
       <article class="price-card"><h3>Gratis</h3><p class="price">CHF 0</p><ul><li>3 Analysen</li><li>Checkliste &amp; Fristen</li><li>Offerte-Entwurf</li></ul></article>
-      <article class="price-card featured"><h3>Solo</h3><p class="price">CHF 9 <span>/ Monat</span></p><ul><li>Unbegrenzte Analysen</li><li>Alle Funktionen</li></ul><button class="btn btn-primary" type="button" data-upgrade>Solo wählen (Platzhalter)</button></article>
+      <article class="price-card featured"><h3>Solo</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Unbegrenzte Analysen</li><li>Alle Funktionen</li><li>Monatsabo, jederzeit kündbar</li></ul><button class="btn btn-primary" type="button" data-upgrade>Monatlich abonnieren</button></article>
       <article class="price-card"><h3>Solo Pro</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Alles aus Solo</li><li>LLM-Analysen, wenn konfiguriert</li></ul><button class="btn btn-secondary" type="button" data-upgrade>Solo Pro wählen (Platzhalter)</button></article>
     </div>
     <p class="upgrade-note" id="upgradeNote" role="status" hidden>Upgrade ist ein Platzhalter: Es wird keine Zahlung ausgeführt. Das Zahlungs-Backend ist offen.</p>
+  </section>
+
+  <section class="section wrap" id="konto" aria-labelledby="konto-heading">
+    <h2 id="konto-heading">Konto &amp; Abo</h2>
+    <p class="section-intro">Mit einem Konto gilt das Gratis-Limit von 3 Analysen pro Konto — nicht pro Browser. Das Monatsabo (CHF 19) schaltet unbegrenzte Analysen frei. Die Kündigung läuft über Stripe.</p>
+    <div class="account-grid">
+      <div id="authArea">
+        <form id="registerForm" novalidate>
+          <h3>Registrieren</h3>
+          <label for="regName">Name (optional)</label>
+          <input id="regName" name="name" type="text" autocomplete="name">
+          <label for="regEmail">E-Mail *</label>
+          <input id="regEmail" name="email" type="email" autocomplete="email" required>
+          <label for="regPassword">Passwort * (mind. 8 Zeichen)</label>
+          <input id="regPassword" name="password" type="password" autocomplete="new-password" required>
+          <button class="btn btn-primary" type="submit">Konto erstellen</button>
+          <p class="form-error" id="registerError" role="alert" hidden></p>
+        </form>
+        <form id="loginForm" novalidate>
+          <h3>Einloggen</h3>
+          <label for="loginEmail">E-Mail *</label>
+          <input id="loginEmail" name="email" type="email" autocomplete="email" required>
+          <label for="loginPassword">Passwort *</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          <button class="btn btn-secondary" type="submit">Einloggen</button>
+          <p class="form-error" id="loginError" role="alert" hidden></p>
+        </form>
+      </div>
+      <div id="accountArea" hidden>
+        <p class="account-line">Angemeldet als <strong id="accountEmail"></strong></p>
+        <p>Abo-Status: <span class="badge" id="subscriptionBadge">inaktiv</span></p>
+        <p class="hint" id="subscriptionHint">Noch kein aktives Abo. Mit dem Monatsabo hast du unbegrenzte Analysen.</p>
+        <button class="btn btn-primary" id="subscribeBtn" type="button">Monatlich abonnieren — CHF 19</button>
+        <p class="form-error" id="billingError" role="alert" hidden></p>
+        <p class="hint">Kündigen: jederzeit über den Stripe-Kundenbereich / Zahlungslink — das Abo endet dann am Monatsende, der Status wird über Webhook synchronisiert.</p>
+        <button class="btn btn-secondary" id="logoutBtn" type="button">Ausloggen</button>
+      </div>
+    </div>
   </section>
 </main>
 <footer class="site-footer">
   <div class="wrap">
     <p><strong>SIMAP Solo</strong> — Go/No-Go und Offerte-Entwurf für Solo-Freelancer. Alle Analysen sind Entwürfe, keine Garantie.</p>
-    <p class="credits">Demo-Daten sind als Demo gekennzeichnet. SIMAP ist eine Marke der Schweizerischen Bundeskanzlei; dieses Produkt ist nicht von SIMAP betrieben.</p>
+    <p class="credits">Demo-Daten sind als Demo gekennzeichnet. SIMAP ist eine Marke der Schweizerischen Bundeskanzlei; dieses Produkt ist nicht von SIMAP, SubReport, TED oder der Vergabeplattform Bund betrieben.</p>
   </div>
 </footer>
 <script src="/app.js" defer></script>

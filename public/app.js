@@ -8,7 +8,7 @@ const store = {
 let currentTender = null;
 let currentAnalysis = null;
 let references = store.get('references', []);
-let usedCount = store.get('used', 0);
+let currentUser = null;
 let deadlines = store.get('deadlines', {});
 
 async function api(path, payload) {
@@ -21,14 +21,60 @@ function showError(el, msg) { if (!el) return; el.hidden = false; el.textContent
 function hideError(el) { if (el) { el.hidden = true; el.textContent = ''; } }
 
 function renderCounter() {
-  $('#counterLine').innerHTML = `Gratis-Analysen: <strong>${Math.min(usedCount, 3)} von 3</strong> verwendet.` + (usedCount >= 3 ? ' — <a href="#preise">Upgrade ansehen</a>' : '');
+  if (currentUser) {
+    const active = currentUser.subscription?.status === 'active';
+    $('#counterLine').innerHTML = active
+      ? 'Abo aktiv: <strong>unbegrenzte Analysen</strong>.'
+      : `Gratis-Analysen (pro Konto): <strong>${Math.min(currentUser.analysesUsed, 3)} von 3</strong> verwendet.` + (currentUser.analysesUsed >= 3 ? ' — <a href="#preise">Upgrade ansehen</a>' : '');
+    return;
+  }
+  $('#counterLine').innerHTML = 'Gratis-Analysen: <strong>pro Konto</strong> — bitte einloggen, damit das Limit von 3 Analysen deinem Konto zugeordnet wird.';
+}
+
+function renderAccount() {
+  const auth = $('#authArea'), area = $('#accountArea');
+  if (!currentUser) { auth.hidden = false; area.hidden = true; renderCounter(); return; }
+  auth.hidden = true; area.hidden = false;
+  $('#accountEmail').textContent = currentUser.email;
+  const active = currentUser.subscription?.status === 'active';
+  const badge = $('#subscriptionBadge');
+  badge.textContent = active ? 'aktiv' : 'inaktiv';
+  badge.className = 'badge ' + (active ? 'badge-go' : 'badge-nogo');
+  $('#subscriptionHint').textContent = active
+    ? 'Dein Monatsabo ist aktiv. Unbegrenzte Analysen sind freigeschaltet.'
+    : 'Noch kein aktives Abo. Mit dem Monatsabo hast du unbegrenzte Analysen.';
+  $('#subscribeBtn').hidden = active;
+  renderCounter();
+}
+
+async function refreshMe() {
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json().catch(() => ({}));
+    currentUser = res.ok ? data.user : null;
+  } catch { currentUser = null; }
+  renderAccount();
+}
+
+async function authSubmit(form, path, errorEl, fields) {
+  hideError(errorEl);
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fields) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showError(errorEl, data.error || `HTTP ${res.status}`); return; }
+    currentUser = data.user;
+    form.reset();
+    renderAccount();
+  } catch (e) { showError(errorEl, e.message || 'Anmeldung fehlgeschlagen.'); }
 }
 function renderTender(t) {
   const el = $('#tenderResult'); el.hidden = false;
-  el.innerHTML = `<h3>${t.source === 'demo' ? 'Demo-Ausschreibung (nicht von SIMAP abgerufen)' : 'Abgerufene Ausschreibung'}</h3>
+  const label = t.sourceLabel || (t.source === 'demo' ? 'Demo' : 'Quelle');
+  el.innerHTML = `<h3>${t.source === 'demo' ? `Demo-Ausschreibung — ${escapeHtml(label)} (nicht von der Quelle abgerufen)` : `Abgerufene Ausschreibung — ${escapeHtml(label)}`}</h3>
     <p><strong>${escapeHtml(t.title)}</strong></p>
     <p>Nummer: ${escapeHtml(t.id)} · ${escapeHtml(t.authority || '')} · ${escapeHtml(t.procedure || '')}</p>
     ${t.deadline ? `<p>Eingabefrist: ${escapeHtml(t.deadline)}</p>` : ''}
+    ${t.questionDeadline ? `<p>Fragen bis: ${escapeHtml(t.questionDeadline)}</p>` : ''}
     ${t.datesFound?.length ? `<p>Im HTML gefundene Daten: ${t.datesFound.map(escapeHtml).join(', ')}</p>` : ''}
     <p class="disclaimer">${escapeHtml(t.notes || '')}</p>`;
   $('#profileForm').hidden = false;
@@ -97,9 +143,10 @@ $$('#mainNav a').forEach(a => a.addEventListener('click', () => { $('#mainNav').
 $('#tenderForm').addEventListener('submit', async e => {
   e.preventDefault(); hideError($('#tenderError'));
   const url = $('#simapUrl').value.trim();
-  if (!url) { showError($('#tenderError'), 'Bitte einen SIMAP-Link einfügen.'); return; }
+  const source = $('#sourceSelect')?.value || 'simap';
+  if (!url) { showError($('#tenderError'), 'Bitte einen Link zur Ausschreibung einfügen.'); return; }
   try {
-    const data = await api('/api/tender', { url });
+    const data = await api('/api/tender', { url, source });
     currentTender = data.tender;
     if (data.error) showError($('#tenderError'), data.error + ' Demo-Daten werden angezeigt.');
     renderTender(data.tender);
@@ -109,17 +156,25 @@ $('#tenderForm').addEventListener('submit', async e => {
     $('#analyse').scrollIntoView({ behavior: 'smooth' });
   } catch (err) { showError($('#tenderError'), err.message || 'Abruf fehlgeschlagen.'); }
 });
-$('#demoLink').addEventListener('click', () => {
-  $('#simapUrl').value = 'https://www.simap.ch/show?entity=DEMO-47836';
+const DEMO_URLS = {
+  simap: 'https://www.simap.ch/show?entity=DEMO-47836',
+  subreport: 'https://www.subreport.de/ausschreibung/DEMO-DE-1042',
+  ted: 'https://ted.europa.eu/notice/DEMO-TED-2027-001',
+  vmp: 'https://vmp-bund.de/ausschreibung/DEMO-VMP-7781',
+};
+$$('[data-demo-source]').forEach(b => b.addEventListener('click', () => {
+  const source = b.dataset.demoSource;
+  if ($('#sourceSelect')) $('#sourceSelect').value = source;
+  $('#simapUrl').value = DEMO_URLS[source] || DEMO_URLS.simap;
   $('#tenderForm').requestSubmit();
-});
+}));
 $('#profileForm').addEventListener('submit', async e => {
   e.preventDefault(); hideError($('#analyzeError'));
   if (!currentTender) { showError($('#analyzeError'), 'Zuerst eine Ausschreibung laden.'); return; }
   const skills = $('#skills').value.split(',').map(s => s.trim()).filter(Boolean);
   try {
-    const data = await api('/api/analyze', { tender: currentTender, profile: { skills, references }, used: usedCount });
-    usedCount++; store.set('used', usedCount); renderCounter();
+    const data = await api('/api/analyze', { tender: currentTender, profile: { skills, references } });
+    await refreshMe();
     currentAnalysis = data.analysis; renderAnalysis(data.analysis);
     $('#checkliste').scrollIntoView({ behavior: 'smooth' });
   } catch (err) {
@@ -145,9 +200,50 @@ $('#toOfferBtn').addEventListener('click', async () => {
   $('#offerArea').innerHTML = `<pre class="offer">${escapeHtml(data.draft)}</pre>`;
   $('#offerte').scrollIntoView({ behavior: 'smooth' });
 });
-$$('[data-upgrade]').forEach(b => b.addEventListener('click', () => {
-  const note = $('#upgradeNote'); note.hidden = false;
-  note.textContent = 'Upgrade ist ein Platzhalter: Es wird keine Zahlung ausgeführt. Das Zahlungs-Backend ist offen.';
-}));
+async function startCheckout() {
+  hideError($('#billingError'));
+  if (!currentUser) { $('#konto').scrollIntoView({ behavior: 'smooth' }); return; }
+  try {
+    const res = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showError($('#billingError'), data.error || `HTTP ${res.status}`);
+      const note = $('#upgradeNote'); note.hidden = false; note.textContent = data.error || 'Stripe ist nicht konfiguriert.';
+      return;
+    }
+    window.location.href = data.url;
+  } catch (e) { showError($('#billingError'), e.message || 'Checkout fehlgeschlagen.'); }
+}
 
-renderCounter(); renderDeadlines(); renderRefs();
+$$('[data-upgrade]').forEach(b => b.addEventListener('click', () => {
+  if (!currentUser) {
+    $('#konto').scrollIntoView({ behavior: 'smooth' });
+    const note = $('#upgradeNote'); note.hidden = false;
+    note.textContent = 'Bitte zuerst ein Konto erstellen oder einloggen — dann kannst du monatlich abonnieren.';
+    return;
+  }
+  startCheckout();
+}));
+$('#registerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  authSubmit(e.target, '/api/auth/register', $('#registerError'), {
+    name: $('#regName').value.trim(), email: $('#regEmail').value.trim(), password: $('#regPassword').value,
+  });
+});
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  authSubmit(e.target, '/api/auth/login', $('#loginError'), {
+    email: $('#loginEmail').value.trim(), password: $('#loginPassword').value,
+  });
+});
+$('#logoutBtn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  currentUser = null; renderAccount();
+});
+$('#subscribeBtn').addEventListener('click', startCheckout);
+
+if (new URLSearchParams(location.search).get('checkout') === 'success') {
+  const note = $('#upgradeNote'); note.hidden = false;
+  note.textContent = 'Zahlung erhalten — dein Abo wird über den Stripe-Webhook aktiviert. Falls der Status noch „inaktiv“ zeigt, bitte kurz warten oder neu einloggen.';
+}
+refreshMe(); renderDeadlines(); renderRefs();

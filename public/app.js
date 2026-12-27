@@ -10,6 +10,14 @@ let currentAnalysis = null;
 let references = store.get('references', []);
 let currentUser = null;
 let deadlines = store.get('deadlines', {});
+// Live-Zahlungslinks (Stripe Payment Links) — Default aus lib/stripe.js,
+// vom Server per /api/auth/me überschreibbar (Env STRIPE_PAYMENT_LINK_*).
+const DEFAULT_LINKS = {
+  ch: 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g',
+  eu: 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h',
+};
+let paymentLinks = { ...DEFAULT_LINKS };
+let stripeConfigured = false;
 
 async function api(path, payload) {
   const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
@@ -44,6 +52,8 @@ function renderAccount() {
     ? 'Dein Monatsabo ist aktiv. Unbegrenzte Analysen sind freigeschaltet.'
     : 'Noch kein aktives Abo. Mit dem Monatsabo hast du unbegrenzte Analysen.';
   $('#subscribeBtn').hidden = active;
+  $('#billingRegionWrap').hidden = active;
+  applyPaymentLinks();
   renderCounter();
 }
 
@@ -52,8 +62,29 @@ async function refreshMe() {
     const res = await fetch('/api/auth/me');
     const data = await res.json().catch(() => ({}));
     currentUser = res.ok ? data.user : null;
+    stripeConfigured = Boolean(data.stripeConfigured);
+    if (data.paymentLinks) {
+      paymentLinks = {
+        ch: data.paymentLinks.ch?.url || DEFAULT_LINKS.ch,
+        eu: data.paymentLinks.eu?.url || DEFAULT_LINKS.eu,
+      };
+    }
   } catch { currentUser = null; }
   renderAccount();
+}
+
+// Setzt die Zahlungslink-Hrefs (und das Button-Label) gemäss gewählter Region.
+// Ohne Stripe-Keys führt der Klick direkt zum Zahlungslink; mit Keys läuft
+// der Checkout über /api/billing/checkout (siehe startCheckout).
+function applyPaymentLinks() {
+  const priceLink = $('#priceSubscribeLink');
+  if (priceLink) priceLink.href = paymentLinks[$('#priceRegion')?.value || 'ch'] || DEFAULT_LINKS.ch;
+  const sub = $('#subscribeBtn');
+  if (sub) {
+    const region = $('#billingRegion')?.value || 'ch';
+    sub.href = paymentLinks[region] || DEFAULT_LINKS[region];
+    sub.textContent = `Monatlich abonnieren — ${region === 'eu' ? 'EUR 21' : 'CHF 19'}`;
+  }
 }
 
 async function authSubmit(form, path, errorEl, fields) {
@@ -204,7 +235,10 @@ async function startCheckout() {
   hideError($('#billingError'));
   if (!currentUser) { $('#konto').scrollIntoView({ behavior: 'smooth' }); return; }
   try {
-    const res = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const res = await fetch('/api/billing/checkout', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ region: $('#billingRegion')?.value || 'ch' }),
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       showError($('#billingError'), data.error || `HTTP ${res.status}`);
@@ -220,6 +254,11 @@ $$('[data-upgrade]').forEach(b => b.addEventListener('click', () => {
     $('#konto').scrollIntoView({ behavior: 'smooth' });
     const note = $('#upgradeNote'); note.hidden = false;
     note.textContent = 'Bitte zuerst ein Konto erstellen oder einloggen — dann kannst du monatlich abonnieren.';
+    return;
+  }
+  // Ohne Stripe-Keys: direkt zum Zahlungslink (kein Checkout-Call nötig).
+  if (!stripeConfigured) {
+    window.location.href = paymentLinks[$('#billingRegion')?.value || 'ch'];
     return;
   }
   startCheckout();
@@ -240,7 +279,13 @@ $('#logoutBtn').addEventListener('click', async () => {
   await fetch('/api/auth/logout', { method: 'POST' });
   currentUser = null; renderAccount();
 });
-$('#subscribeBtn').addEventListener('click', startCheckout);
+// Ohne Keys: direkter Klick auf den Zahlungslink (Anchor navigiert selbst).
+// Mit Keys: Checkout-Session-Route statt Direkt-Link.
+$('#subscribeBtn').addEventListener('click', e => {
+  if (stripeConfigured && currentUser) { e.preventDefault(); startCheckout(); }
+});
+$('#billingRegion').addEventListener('change', applyPaymentLinks);
+$('#priceRegion').addEventListener('change', applyPaymentLinks);
 
 if (new URLSearchParams(location.search).get('checkout') === 'success') {
   const note = $('#upgradeNote'); note.hidden = false;

@@ -134,10 +134,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   <section class="section wrap" id="preise" aria-labelledby="preise-heading">
     <h2 id="preise-heading">Freemium — Solo-Preise</h2>
-    <p class="section-intro">3 Analysen gratis, danach bewusst unter den Team-Tarifen. Die Zahlungsfunktion ist ein Platzhalter — es wird nichts belastet.</p>
+    <p class="section-intro">3 Analysen gratis, danach bewusst unter den Team-Tarifen. Der Solo-Abo führt direkt zu Stripe (Zahlungslink) — Zahlung erfolgt bei Stripe, der Abo-Status wird bei konfiguriertem Webhook automatisch synchronisiert.</p>
     <div class="price-grid">
       <article class="price-card"><h3>Gratis</h3><p class="price">CHF 0</p><ul><li>3 Analysen</li><li>Checkliste &amp; Fristen</li><li>Offerte-Entwurf</li></ul></article>
-      <article class="price-card featured"><h3>Solo</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Unbegrenzte Analysen</li><li>Alle Funktionen</li><li>Monatsabo, jederzeit kündbar</li></ul><button class="btn btn-primary" type="button" data-upgrade>Monatlich abonnieren</button></article>
+      <article class="price-card featured"><h3>Solo</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Unbegrenzte Analysen</li><li>Alle Funktionen</li><li>Monatsabo, jederzeit kündbar</li></ul>
+        <label for="priceRegion">Region</label>
+        <select id="priceRegion" name="region">
+          <option value="ch">Schweiz CHF 19</option>
+          <option value="eu">EU EUR 21</option>
+        </select>
+        <a class="btn btn-primary" id="priceSubscribeLink" href="https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g" target="_blank" rel="noopener">Monatlich abonnieren</a>
+      </article>
       <article class="price-card"><h3>Solo Pro</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Alles aus Solo</li><li>LLM-Analysen, wenn konfiguriert</li></ul><button class="btn btn-secondary" type="button" data-upgrade>Solo Pro wählen (Platzhalter)</button></article>
     </div>
     <p class="upgrade-note" id="upgradeNote" role="status" hidden>Upgrade ist ein Platzhalter: Es wird keine Zahlung ausgeführt. Das Zahlungs-Backend ist offen.</p>
@@ -145,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   <section class="section wrap" id="konto" aria-labelledby="konto-heading">
     <h2 id="konto-heading">Konto &amp; Abo</h2>
-    <p class="section-intro">Mit einem Konto gilt das Gratis-Limit von 3 Analysen pro Konto — nicht pro Browser. Das Monatsabo (CHF 19) schaltet unbegrenzte Analysen frei. Die Kündigung läuft über Stripe.</p>
+    <p class="section-intro">Mit einem Konto gilt das Gratis-Limit von 3 Analysen pro Konto — nicht pro Browser. Das Monatsabo (CHF 19 / EUR 21) schaltet unbegrenzte Analysen frei. Die Kündigung läuft über Stripe.</p>
     <div class="account-grid">
       <div id="authArea">
         <form id="registerForm" novalidate>
@@ -173,8 +180,16 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="account-line">Angemeldet als <strong id="accountEmail"></strong></p>
         <p>Abo-Status: <span class="badge" id="subscriptionBadge">inaktiv</span></p>
         <p class="hint" id="subscriptionHint">Noch kein aktives Abo. Mit dem Monatsabo hast du unbegrenzte Analysen.</p>
-        <button class="btn btn-primary" id="subscribeBtn" type="button">Monatlich abonnieren — CHF 19</button>
+        <div id="billingRegionWrap">
+          <label for="billingRegion">Region</label>
+          <select id="billingRegion" name="region">
+            <option value="ch">Schweiz CHF 19</option>
+            <option value="eu">EU EUR 21</option>
+          </select>
+        </div>
+        <a class="btn btn-primary" id="subscribeBtn" href="https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g" target="_blank" rel="noopener">Monatlich abonnieren — CHF 19</a>
         <p class="form-error" id="billingError" role="alert" hidden></p>
+        <p class="hint" id="billingHint">Zahlung erfolgt bei Stripe über den Zahlungslink. Ohne konfigurierten Webhook wird der Abo-Status nicht automatisch synchronisiert — Zahlung erfolgt, Status wird manuell geprüft.</p>
         <p class="hint">Kündigen: jederzeit über den Stripe-Kundenbereich / Zahlungslink — das Abo endet dann am Monatsende, der Status wird über Webhook synchronisiert.</p>
         <button class="btn btn-secondary" id="logoutBtn" type="button">Ausloggen</button>
       </div>

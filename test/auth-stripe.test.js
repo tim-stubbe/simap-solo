@@ -10,6 +10,7 @@ import {
 } from '../lib/users.js';
 import {
   stripeConfig, createCheckoutSession, verifyWebhookSignature, subscriptionStateFromEvent,
+  paymentLinkFor, PAYMENT_LINKS,
 } from '../lib/stripe.js';
 
 function envWithFile() {
@@ -52,6 +53,20 @@ test('Freemium-Zähler pro Konto und Abo-Statuswechsel', () => {
   assert.equal(updated.subscription.status, 'active');
   assert.equal(updated.subscription.stripeCustomerId, 'cus_1');
   assert.equal(findUserByEmail('a@b.ch', env).analysesUsed, 2);
+});
+
+test('Zahlungslinks: Live-Defaults CH/EU, Env-Override, unbekannte Region null', () => {
+  assert.equal(PAYMENT_LINKS.ch.url, 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  assert.equal(PAYMENT_LINKS.eu.url, 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
+  assert.equal(PAYMENT_LINKS.ch.priceId, 'price_1UrKeLB4b0OuxBqKcSRjk6vz');
+  assert.equal(PAYMENT_LINKS.eu.priceId, 'price_1UrKeLB4b0OuxBqKljK9Umha');
+  assert.equal(paymentLinkFor('ch').amount, 'CHF 19');
+  assert.equal(paymentLinkFor(undefined).region, 'ch');
+  assert.equal(paymentLinkFor('eu', { STRIPE_PAYMENT_LINK_EUR: 'https://buy.stripe.com/override' }).url, 'https://buy.stripe.com/override');
+  assert.equal(paymentLinkFor('xx'), null);
+  const cfg = stripeConfig({});
+  assert.equal(cfg.paymentLinkChf.url, PAYMENT_LINKS.ch.url);
+  assert.equal(cfg.paymentLinkEur.url, PAYMENT_LINKS.eu.url);
 });
 
 test('Stripe-Config: ohne Keys nicht konfiguriert, Test-Modus erkannt', () => {

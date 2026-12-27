@@ -52,12 +52,23 @@ test('Freemium pro Konto: 3 Analysen ok, 4. → 402', async () => {
   assert.equal(blocked.status, 402);
 });
 
-test('Checkout ohne Keys → 503 Hinweis statt Crash; Webhook ohne Secret → 503', async () => {
+test('Checkout ohne Keys → Live-Zahlungslink als Fallback (CH/EU); Webhook ohne Secret → 503', async () => {
   const { res } = await post('/api/auth/login', { email: 'http@test.ch', password: 'passwort-1' });
   const cookie = res.headers.get('set-cookie').split(';')[0];
-  const checkout = await post('/api/billing/checkout', {}, { cookie });
-  assert.equal(checkout.res.status, 503);
-  assert.match(checkout.data.error, /STRIPE_SECRET_KEY/);
+  const ch = await post('/api/billing/checkout', {}, { cookie });
+  assert.equal(ch.res.status, 200);
+  assert.equal(ch.data.url, 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  assert.equal(ch.data.paymentLink, true);
+  const eu = await post('/api/billing/checkout', { region: 'eu' }, { cookie });
+  assert.equal(eu.res.status, 200);
+  assert.equal(eu.data.url, 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
+  const bad = await post('/api/billing/checkout', { region: 'xx' }, { cookie });
+  assert.equal(bad.res.status, 503);
   const webhook = await post('/stripe/webhook', { type: 'checkout.session.completed' });
   assert.equal(webhook.res.status, 503);
+  const me = await fetch(`${BASE}/api/auth/me`, { headers: { cookie } });
+  const meData = await me.json();
+  assert.equal(meData.stripeConfigured, false);
+  assert.equal(meData.paymentLinks.ch.url, 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  assert.equal(meData.paymentLinks.eu.amount, 'EUR 21');
 });

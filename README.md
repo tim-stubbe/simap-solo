@@ -36,19 +36,45 @@ Registrierung + Login sind lokal (JSON-Datei `data/users.json`, Passwörter mit
 scrypt gehasht, Session per HttpOnly-Cookie). Das Gratis-Limit von 3 Analysen
 gilt pro Konto. Über `SIMAP_USERS_FILE` kann der Pfad geändert werden.
 
-## Stripe einrichten
+## Stripe — Zahlungslinks (Live)
+
+Die Live-Zahlungslinks sind bereits von Management erstellt und in der App
+aktiv eingebunden (Konto „Tim Stubbe Marketing & Handel", Produkt
+`prod_Vt6s8fpUebzFsR`). Der Abo-Button führt direkt zu Stripe — mit
+Region-Auswahl, Default Schweiz:
+
+| Region | Preis | Zahlungslink |
+|---|---|---|
+| Schweiz | CHF 19 / Monat | https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g |
+| EU | EUR 21 / Monat | https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h |
+
+Die Links liegen zentral in `lib/stripe.js` (`PAYMENT_LINKS`) und sind über
+Env überschreibbar: `STRIPE_PAYMENT_LINK_CHF` / `STRIPE_PAYMENT_LINK_EUR`.
+Es werden keine Secret Keys ins Repo geschrieben; Produkt/Preis werden
+nicht aus dem Code angelegt.
+
+**Was live ist / was noch Webhook braucht:** Ohne `STRIPE_SECRET_KEY` /
+`STRIPE_PRICE_ID` greift der Zahlungslink-Fallback — die Zahlung läuft
+bei Stripe, aber der Abo-Status wird **nicht automatisch** synchronisiert
+(Anzeige: „Zahlung erfolgt, Status wird manuell geprüft"). Für automatische
+Status-Sync (aktiv/inaktiv) sind Secret-Key + Webhook nötig (siehe unten).
+Mit gesetzten Keys bleibt die Checkout-Session-Route nutzbar und der
+Abo-Button ruft sie statt des Direkt-Links auf.
+
+## Stripe einrichten (Checkout-Session + Webhook)
 
 Der Preis wird über `STRIPE_PRICE_ID` konfiguriert — es werden keine
 Produkte/Preise aus dem Code angelegt und keine Keys ins Repo geschrieben.
 Management legt Produkt/Preis separat an:
 
 1. **Produkt + Preis anlegen** (Stripe-Dashboard → Produkte): „SIMAP Solo
-   Monatsabo", **CHF 19, Währung CHF, wiederkehrend monatlich**. Die
-   Preis-ID (`price_…`) in `STRIPE_PRICE_ID` setzen.
+   Monatsabo", **CHF 19, Währung CHF, wiederkehrend monatlich** (EU: EUR 21).
+   Die Preis-ID (`price_…`) in `STRIPE_PRICE_ID` setzen.
 2. **Env-Variablen** setzen:
    - `STRIPE_SECRET_KEY` — Secret-Key (`sk_test_…` für Test, `sk_live_…` für Live)
    - `STRIPE_PRICE_ID` — Preis-ID aus Schritt 1
    - `STRIPE_WEBHOOK_SECRET` — Signing-Secret des Endpunkts aus Schritt 3
+   - `STRIPE_PAYMENT_LINK_CHF` / `STRIPE_PAYMENT_LINK_EUR` — optional, überschreibt die Default-Links
 3. **Webhook-Endpunkt** registrieren: URL `https://<deine-Domain>/stripe/webhook`,
    Events: `checkout.session.completed`, `customer.subscription.updated`,
    `customer.subscription.deleted`. Das Signing-Secret in
@@ -56,10 +82,9 @@ Management legt Produkt/Preis separat an:
 4. **Test- vs. Live-Modus**: Mit `sk_test_…` und Test-Preis läuft alles mit
    Testkarten (`4242 4242 4242 4242`). Die **Live-Aktivierung** (Live-Key,
    Live-Preis, Live-Webhook) erfolgt erst nach Freigabe durch Tim.
-   Ohne Keys zeigt die App eine klare „Stripe nicht konfiguriert"-Meldung;
-   der Checkout-Button führt dann nicht zu Stripe.
 
-Checkout: Server-Route `POST /api/billing/checkout` erzeugt eine Checkout
-Session (`mode: subscription`) für `STRIPE_PRICE_ID`, Success/Cancel-Redirects
-zurück auf die App. Der Webhook setzt den Abo-Status des Kontos
-(aktiv/inaktiv) über Signaturprüfung.
+Checkout: Server-Route `POST /api/billing/checkout` erzeugt bei gesetzten
+Keys eine Checkout Session (`mode: subscription`) für `STRIPE_PRICE_ID`,
+Success/Cancel-Redirects zurück auf die App; ohne Keys liefert sie den
+Zahlungslink der gewählten Region. Der Webhook setzt den Abo-Status des
+Kontos (aktiv/inaktiv) über Signaturprüfung.

@@ -29,17 +29,38 @@ try {
   check('hero sichtbar', await page.locator('h1').isVisible());
   check('kein horizontaler Overflow (Desktop)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 
+  // Quellenwahl vorhanden
+  check('Quellenwahl vorhanden (SIMAP, SubReport, TED, VMP)', await page.locator('#sourceSelect option').count() === 4);
   // Demo laden
-  await page.click('#demoLink');
+  await page.click('[data-demo-source="simap"]');
   await page.waitForSelector('#tenderResult:not([hidden])');
   check('Demo-Tender angezeigt', (await page.locator('#tenderResult').innerText()).includes('Demo'));
-  // Analyse
+  // DE-Demo (SubReport) laden + analysieren
+  await page.click('[data-demo-source="subreport"]');
+  await page.waitForFunction(() => document.querySelector('#tenderResult').innerText.includes('SubReport'));
+  const deText = await page.locator('#tenderResult').innerText();
+  check('DE-Demo (SubReport) angezeigt', deText.includes('Demo') && deText.includes('2027-03-01'));
+  await page.fill('#skills', 'Zertifizierung, Fachausweis');
+  await page.click('#profileForm button[type=submit]');
+  await page.waitForSelector('#analysisResult:not([hidden])');
+  const deAnalysis = await page.locator('#analysisResult').innerText();
+  check('DE-Demo-Analyse GO mit Entwurf-Kennzeichnung', /GO/.test(deAnalysis) && /Entwurf/.test(deAnalysis));
+  check('DE-Demo-Checkliste gerendert', await page.locator('#checklistArea input[type=checkbox]').count() > 0);
+  // Analyse (CH-Demo erneut laden, dann analysieren)
+  await page.click('[data-demo-source="simap"]');
+  await page.waitForFunction(() => document.querySelector('#tenderResult').innerText.includes('SIMAP'));
   await page.fill('#skills', 'Zertifizierung, Fachausweis');
   await page.click('#profileForm button[type=submit]');
   await page.waitForSelector('#analysisResult:not([hidden])');
   const analysisText = await page.locator('#analysisResult').innerText();
   check('Analyse GO mit Entwurf-Kennzeichnung', /GO/.test(analysisText) && /Entwurf/.test(analysisText));
   check('Checkliste gerendert', await page.locator('#checklistArea input[type=checkbox]').count() > 0);
+  // Fallback-Hinweis: ungültiger Link für gewählte Quelle → klare Fehlermeldung
+  await page.selectOption('#sourceSelect', 'ted');
+  await page.fill('#simapUrl', 'https://www.simap.ch/show?entity=1');
+  await page.click('#tenderForm button[type=submit]');
+  await page.waitForFunction(() => !document.querySelector('#tenderError').hidden);
+  check('Fallback-/Fehlerhinweis bei falscher Quelle', (await page.locator('#tenderError').innerText()).includes('ted.europa.eu'));
   // Fristen
   await page.fill('#dlSubmit', '2027-02-15'); await page.fill('#dlQuestion', '2027-02-08');
   await page.click('#deadlineForm button[type=submit]');

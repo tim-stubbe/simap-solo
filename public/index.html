@@ -38,18 +38,25 @@ document.addEventListener('DOMContentLoaded', () => {
   <section class="hero wrap" id="top" aria-labelledby="hero-heading">
     <div class="hero-copy">
       <p class="eyebrow">Für Solo-Freelancer und Ein-Personen-Firmen</p>
-      <h1 id="hero-heading" data-enter>SIMAP-Link einfügen. Go oder No-Go — mit Begründung.</h1>
-      <p class="lede" data-enter>Prüfe in wenigen Minuten, ob sich eine öffentliche Ausschreibung für dich lohnt: Entscheidung, Eignungs-Checkliste, Fristen und ein Offerte-Entwurf aus deinen Referenzen. 3 Analysen gratis.</p>
+      <h1 id="hero-heading" data-enter>Ausschreibungs-Link einfügen. Go oder No-Go — mit Begründung.</h1>
+      <p class="lede" data-enter>Prüfe in wenigen Minuten, ob sich eine öffentliche Ausschreibung für dich lohnt: Entscheidung, Eignungs-Checkliste, Fristen und ein Offerte-Entwurf aus deinen Referenzen. Quellen: SIMAP (CH), SubReport, TED und Vergabeplattform Bund. 3 Analysen gratis.</p>
       <form id="tenderForm" data-enter novalidate>
-        <label for="simapUrl">SIMAP-Link</label>
+        <label for="sourceSelect">Quelle</label>
+        <select id="sourceSelect" name="source">
+          <option value="simap">SIMAP (Schweiz)</option>
+          <option value="subreport">SubReport (Deutschland)</option>
+          <option value="ted">TED – Tenders Electronic Daily (EU)</option>
+          <option value="vmp">Vergabeplattform Bund (Deutschland)</option>
+        </select>
+        <label for="simapUrl">Link zur Ausschreibung</label>
         <div class="form-row">
-          <input id="simapUrl" name="simapUrl" type="url" inputmode="url" placeholder="https://www.simap.ch/… (Ausschreibung)" autocomplete="url" required>
+          <input id="simapUrl" name="simapUrl" type="url" inputmode="url" placeholder="https://www.simap.ch/… oder https://www.subreport.de/…" autocomplete="url" required>
           <button class="btn btn-primary" type="submit">Ausschreibung laden</button>
         </div>
-        <p class="hint">Beispiel: <button type="button" class="linklike" id="demoLink">Demo-Ausschreibung laden</button> — Demo-Daten werden immer als Demo gekennzeichnet.</p>
+        <p class="hint">Demo je Quelle: <button type="button" class="linklike" data-demo-source="simap">SIMAP (CH)</button> · <button type="button" class="linklike" data-demo-source="subreport">SubReport (DE)</button> · <button type="button" class="linklike" data-demo-source="ted">TED</button> · <button type="button" class="linklike" data-demo-source="vmp">Vergabeplattform Bund</button> — Demo-Daten werden immer als Demo gekennzeichnet.</p>
         <p class="form-error" id="tenderError" role="alert" hidden></p>
       </form>
-      <p class="hero-note" data-enter>Alle Analysen sind <strong>Entwürfe</strong> — keine Garantie, keine Zusage. Die Original-Ausschreibung auf SIMAP bleibt massgeblich.</p>
+      <p class="hero-note" data-enter>Alle Analysen sind <strong>Entwürfe</strong> — keine Garantie, keine Zusage. Die Original-Ausschreibung auf der gewählten Quelle bleibt massgeblich.</p>
     </div>
     <div class="app-frame" data-enter aria-label="Vorschau der Analyse-Oberfläche">
       <p class="app-frame-title">Analyse-Vorschau</p>
@@ -177,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <footer class="site-footer">
   <div class="wrap">
     <p><strong>SIMAP Solo</strong> — Go/No-Go und Offerte-Entwurf für Solo-Freelancer. Alle Analysen sind Entwürfe, keine Garantie.</p>
-    <p class="credits">Demo-Daten sind als Demo gekennzeichnet. SIMAP ist eine Marke der Schweizerischen Bundeskanzlei; dieses Produkt ist nicht von SIMAP betrieben.</p>
+    <p class="credits">Demo-Daten sind als Demo gekennzeichnet. SIMAP ist eine Marke der Schweizerischen Bundeskanzlei; dieses Produkt ist nicht von SIMAP, SubReport, TED oder der Vergabeplattform Bund betrieben.</p>
   </div>
 </footer>
 <script src="/app.js" defer></script>

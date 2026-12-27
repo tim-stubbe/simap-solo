@@ -1,6 +1,11 @@
 # SIMAP Solo
 
-Solo-Freelancer SIMAP Go/No-Go + Offerte-Entwurf.
+Solo-Freelancer Go/No-Go + Offerte-Entwurf für Ausschreibungen von SIMAP (CH) und
+deutschen Vergabeportalen: SubReport, TED (Tenders Electronic Daily) und
+Vergabeplattform Bund. Der Nutzer wählt die Quelle und fügt den Link ein; Abruf
+mit robustem HTML-/PDF-Fallback (Demo-Ausschreibung je Quelle, klar
+gekennzeichnet) und gleicher Analyse-Pipeline (Go/No-Go, Checkliste, Fristen,
+Offerte-Entwurf).
 
 ## Vorschau starten
 

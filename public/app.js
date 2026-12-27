@@ -69,10 +69,12 @@ async function authSubmit(form, path, errorEl, fields) {
 }
 function renderTender(t) {
   const el = $('#tenderResult'); el.hidden = false;
-  el.innerHTML = `<h3>${t.source === 'demo' ? 'Demo-Ausschreibung (nicht von SIMAP abgerufen)' : 'Abgerufene Ausschreibung'}</h3>
+  const label = t.sourceLabel || (t.source === 'demo' ? 'Demo' : 'Quelle');
+  el.innerHTML = `<h3>${t.source === 'demo' ? `Demo-Ausschreibung — ${escapeHtml(label)} (nicht von der Quelle abgerufen)` : `Abgerufene Ausschreibung — ${escapeHtml(label)}`}</h3>
     <p><strong>${escapeHtml(t.title)}</strong></p>
     <p>Nummer: ${escapeHtml(t.id)} · ${escapeHtml(t.authority || '')} · ${escapeHtml(t.procedure || '')}</p>
     ${t.deadline ? `<p>Eingabefrist: ${escapeHtml(t.deadline)}</p>` : ''}
+    ${t.questionDeadline ? `<p>Fragen bis: ${escapeHtml(t.questionDeadline)}</p>` : ''}
     ${t.datesFound?.length ? `<p>Im HTML gefundene Daten: ${t.datesFound.map(escapeHtml).join(', ')}</p>` : ''}
     <p class="disclaimer">${escapeHtml(t.notes || '')}</p>`;
   $('#profileForm').hidden = false;
@@ -141,9 +143,10 @@ $$('#mainNav a').forEach(a => a.addEventListener('click', () => { $('#mainNav').
 $('#tenderForm').addEventListener('submit', async e => {
   e.preventDefault(); hideError($('#tenderError'));
   const url = $('#simapUrl').value.trim();
-  if (!url) { showError($('#tenderError'), 'Bitte einen SIMAP-Link einfügen.'); return; }
+  const source = $('#sourceSelect')?.value || 'simap';
+  if (!url) { showError($('#tenderError'), 'Bitte einen Link zur Ausschreibung einfügen.'); return; }
   try {
-    const data = await api('/api/tender', { url });
+    const data = await api('/api/tender', { url, source });
     currentTender = data.tender;
     if (data.error) showError($('#tenderError'), data.error + ' Demo-Daten werden angezeigt.');
     renderTender(data.tender);
@@ -153,10 +156,18 @@ $('#tenderForm').addEventListener('submit', async e => {
     $('#analyse').scrollIntoView({ behavior: 'smooth' });
   } catch (err) { showError($('#tenderError'), err.message || 'Abruf fehlgeschlagen.'); }
 });
-$('#demoLink').addEventListener('click', () => {
-  $('#simapUrl').value = 'https://www.simap.ch/show?entity=DEMO-47836';
+const DEMO_URLS = {
+  simap: 'https://www.simap.ch/show?entity=DEMO-47836',
+  subreport: 'https://www.subreport.de/ausschreibung/DEMO-DE-1042',
+  ted: 'https://ted.europa.eu/notice/DEMO-TED-2027-001',
+  vmp: 'https://vmp-bund.de/ausschreibung/DEMO-VMP-7781',
+};
+$$('[data-demo-source]').forEach(b => b.addEventListener('click', () => {
+  const source = b.dataset.demoSource;
+  if ($('#sourceSelect')) $('#sourceSelect').value = source;
+  $('#simapUrl').value = DEMO_URLS[source] || DEMO_URLS.simap;
   $('#tenderForm').requestSubmit();
-});
+}));
 $('#profileForm').addEventListener('submit', async e => {
   e.preventDefault(); hideError($('#analyzeError'));
   if (!currentTender) { showError($('#analyzeError'), 'Zuerst eine Ausschreibung laden.'); return; }

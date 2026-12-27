@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
-import { parseSimapUrl, fetchTender } from './lib/simap.js';
+import { parseTenderUrl, fetchTender, SOURCES } from './lib/sources.js';
 import { analyze, FREE_LIMIT, PRICES } from './lib/analysis.js';
 import { buildOfferDraft } from './lib/offer.js';
 import {
@@ -40,11 +40,14 @@ function limitMessage() {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/sources' && req.method === 'GET') {
+      return json(res, 200, { ok: true, sources: SOURCES.map(({ id, label, country, hosts, demoId }) => ({ id, label, country, hosts, demoId })) });
+    }
     if (url.pathname === '/api/tender' && req.method === 'POST') {
-      const { url: link } = await bodyOf(req);
-      const parsed = parseSimapUrl(link);
+      const { url: link, source } = await bodyOf(req);
+      const parsed = parseTenderUrl(link, source);
       if (!parsed.ok) return json(res, 400, { ok: false, error: parsed.reason });
-      const result = await fetchTender(link);
+      const result = await fetchTender(link, { source });
       if (!result.ok && !result.fallback) return json(res, 502, { ok: false, error: result.error });
       return json(res, 200, result);
     }

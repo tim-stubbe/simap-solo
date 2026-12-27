@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de" data-type="software" data-radius="soft">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMAP Solo — Go/No-Go und Offerte-Entwurf für Solo-Freelancer</title>
+<meta name="description" content="SIMAP-Link einfügen, Go/No-Go mit Begründung erhalten, Eignungs-Checkliste abhaken, Fristen im Blick und Offerte-Entwurf aus eigenen Referenzen erstellen. 3 Analysen gratis, dann CHF 9–19 pro Monat.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<link rel="stylesheet" href="/styles.css">
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-enter]').forEach((el, i) => {
+    el.style.animationDelay = (i * 90) + 'ms';
+    el.classList.add('enter');
+  });
+});
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Hauptinhalt springen</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="SIMAP Solo Startseite">SIMAP&nbsp;Solo</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Navigation öffnen">☰ Menü</button>
+    <nav id="mainNav" class="main-nav" aria-label="Hauptnavigation">
+      <a href="#analyse">Analyse</a>
+      <a href="#checkliste">Checkliste</a>
+      <a href="#fristen">Fristen</a>
+      <a href="#referenzen">Referenzen</a>
+      <a href="#offerte">Offerte</a>
+      <a href="#preise">Preise</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero wrap" id="top" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <p class="eyebrow">Für Solo-Freelancer und Ein-Personen-Firmen</p>
+      <h1 id="hero-heading" data-enter>SIMAP-Link einfügen. Go oder No-Go — mit Begründung.</h1>
+      <p class="lede" data-enter>Prüfe in wenigen Minuten, ob sich eine öffentliche Ausschreibung für dich lohnt: Entscheidung, Eignungs-Checkliste, Fristen und ein Offerte-Entwurf aus deinen Referenzen. 3 Analysen gratis.</p>
+      <form id="tenderForm" data-enter novalidate>
+        <label for="simapUrl">SIMAP-Link</label>
+        <div class="form-row">
+          <input id="simapUrl" name="simapUrl" type="url" inputmode="url" placeholder="https://www.simap.ch/… (Ausschreibung)" autocomplete="url" required>
+          <button class="btn btn-primary" type="submit">Ausschreibung laden</button>
+        </div>
+        <p class="hint">Beispiel: <button type="button" class="linklike" id="demoLink">Demo-Ausschreibung laden</button> — Demo-Daten werden immer als Demo gekennzeichnet.</p>
+        <p class="form-error" id="tenderError" role="alert" hidden></p>
+      </form>
+      <p class="hero-note" data-enter>Alle Analysen sind <strong>Entwürfe</strong> — keine Garantie, keine Zusage. Die Original-Ausschreibung auf SIMAP bleibt massgeblich.</p>
+    </div>
+    <div class="app-frame" data-enter aria-label="Vorschau der Analyse-Oberfläche">
+      <p class="app-frame-title">Analyse-Vorschau</p>
+      <p class="app-decision"><span class="badge badge-go">GO</span> <span>Strassenbeleuchtung, Stadtwerke</span></p>
+      <ul class="app-list">
+        <li>✓ 2 Referenzen vorhanden</li>
+        <li>✓ Fachausweis geprüft</li>
+        <li>• Eingabefrist: in 12 Tagen</li>
+      </ul>
+      <p class="app-foot">Entwurf · Regel-Analyse</p>
+    </div>
+  </section>
+
+  <section class="section wrap" id="analyse" aria-labelledby="analyse-heading">
+    <h2 id="analyse-heading">1 · Go/No-Go mit Begründung</h2>
+    <p class="section-intro">Lade eine Ausschreibung, ergänze dein Profil und erhalte eine strukturierte Entscheidung: Pass/Fail, Gründe und Aufwandsschätzung. Ohne LLM-Schlüssel läuft die Regel-Analyse — immer als Entwurf gekennzeichnet.</p>
+    <div id="tenderResult" class="result" hidden></div>
+    <form id="profileForm" hidden>
+      <fieldset>
+        <legend>Dein Profil für diese Analyse</legend>
+        <label for="skills">Fähigkeiten (kommagetrennt, z. B. Zertifizierung, Fachausweis)</label>
+        <input id="skills" name="skills" type="text" placeholder="Zertifizierung, Fachausweis">
+        <p class="hint">Referenzen verwaltest du weiter unten — sie zählen für das Kriterium «Referenzen vorhanden».</p>
+      </fieldset>
+      <button class="btn btn-primary" type="submit">Analyse starten</button>
+      <p class="form-error" id="analyzeError" role="alert" hidden></p>
+    </form>
+    <div id="analysisResult" class="result" hidden></div>
+    <p class="counter" id="counterLine">Gratis-Analysen: <strong>0 von 3</strong> verwendet.</p>
+  </section>
+
+  <section class="section wrap" id="checkliste" aria-labelledby="checkliste-heading">
+    <h2 id="checkliste-heading">2 · Eignungs-Checkliste</h2>
+    <p class="section-intro">Die Kriterien aus der Ausschreibung — nachvollziehbar und von dir abhakbar. Die Abhakungen werden lokal im Browser gespeichert.</p>
+    <div id="checklistArea"><p class="empty">Noch keine Checkliste. Lade zuerst eine Ausschreibung und starte eine Analyse.</p></div>
+  </section>
+
+  <section class="section wrap" id="fristen" aria-labelledby="fristen-heading">
+    <h2 id="fristen-heading">3 · Fristen im Blick</h2>
+    <p class="section-intro">Eingabe, Frage und Absage — mit Countdown. Die Erinnerung läuft lokal in diesem Browser; es werden keine Daten an einen Server gesendet.</p>
+    <form id="deadlineForm">
+      <div class="grid-3">
+        <div><label for="dlSubmit">Eingabefrist</label><input id="dlSubmit" type="date"></div>
+        <div><label for="dlQuestion">Fragen bis</label><input id="dlQuestion" type="date"></div>
+        <div><label for="dlReject">Absage / Rückmeldung bis</label><input id="dlReject" type="date"></div>
+      </div>
+      <button class="btn btn-secondary" type="submit">Fristen speichern</button>
+    </form>
+    <ul id="deadlineList" class="deadline-list"></ul>
+  </section>
+
+  <section class="section wrap" id="referenzen" aria-labelledby="referenzen-heading">
+    <h2 id="referenzen-heading">4 · Deine Referenzen</h2>
+    <p class="section-intro">Lege Referenzen an, wähle sie aus und übertrage sie in den Offerte-Entwurf. Alles bleibt lokal in deinem Browser.</p>
+    <form id="refForm">
+      <div class="grid-3">
+        <div><label for="refTitle">Titel *</label><input id="refTitle" required placeholder="z. B. Strassenbeleuchtung, Gemeinde X"></div>
+        <div><label for="refClient">Kunde</label><input id="refClient" placeholder="Gemeinde, Stadtwerk …"></div>
+        <div><label for="refYear">Jahr</label><input id="refYear" type="number" min="1990" max="2100" placeholder="2024"></div>
+      </div>
+      <label for="refDesc">Beschreibung</label>
+      <textarea id="refDesc" rows="2" placeholder="Was hast du geliefert? Umfang, Ergebnis …"></textarea>
+      <button class="btn btn-secondary" type="submit">Referenz anlegen</button>
+      <p class="form-error" id="refError" role="alert" hidden></p>
+    </form>
+    <div id="refList" class="ref-list"></div>
+    <button class="btn btn-primary" id="toOfferBtn" type="button" hidden>Ausgewählte Referenzen in Offerte übernehmen</button>
+  </section>
+
+  <section class="section wrap" id="offerte" aria-labelledby="offerte-heading">
+    <h2 id="offerte-heading">5 · Offerte-Entwurf</h2>
+    <p class="section-intro">Aus den ausgewählten Referenzen und der aktuellen Ausschreibung. Der Entwurf ist ein Anfang — prüfe ihn, bevor du ihn versendest.</p>
+    <div id="offerArea"><p class="empty">Noch kein Entwurf. Wähle Referenzen aus und übertrage sie hierher.</p></div>
+  </section>
+
+  <section class="section wrap" id="preise" aria-labelledby="preise-heading">
+    <h2 id="preise-heading">Freemium — Solo-Preise</h2>
+    <p class="section-intro">3 Analysen gratis, danach bewusst unter den Team-Tarifen. Die Zahlungsfunktion ist ein Platzhalter — es wird nichts belastet.</p>
+    <div class="price-grid">
+      <article class="price-card"><h3>Gratis</h3><p class="price">CHF 0</p><ul><li>3 Analysen</li><li>Checkliste &amp; Fristen</li><li>Offerte-Entwurf</li></ul></article>
+      <article class="price-card featured"><h3>Solo</h3><p class="price">CHF 9 <span>/ Monat</span></p><ul><li>Unbegrenzte Analysen</li><li>Alle Funktionen</li></ul><button class="btn btn-primary" type="button" data-upgrade>Solo wählen (Platzhalter)</button></article>
+      <article class="price-card"><h3>Solo Pro</h3><p class="price">CHF 19 <span>/ Monat</span></p><ul><li>Alles aus Solo</li><li>LLM-Analysen, wenn konfiguriert</li></ul><button class="btn btn-secondary" type="button" data-upgrade>Solo Pro wählen (Platzhalter)</button></article>
+    </div>
+    <p class="upgrade-note" id="upgradeNote" role="status" hidden>Upgrade ist ein Platzhalter: Es wird keine Zahlung ausgeführt. Das Zahlungs-Backend ist offen.</p>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>SIMAP Solo</strong> — Go/No-Go und Offerte-Entwurf für Solo-Freelancer. Alle Analysen sind Entwürfe, keine Garantie.</p>
+    <p class="credits">Demo-Daten sind als Demo gekennzeichnet. SIMAP ist eine Marke der Schweizerischen Bundeskanzlei; dieses Produkt ist nicht von SIMAP betrieben.</p>
+  </div>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

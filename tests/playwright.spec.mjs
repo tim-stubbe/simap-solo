@@ -1,11 +1,15 @@
 // E2E mit Playwright (chromium aus dem lokalen Playwright-Cache, sonst System-Chromium).
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 const PORT = process.env.PORT || 3100;
 const BASE = `http://127.0.0.1:${PORT}`;
-const server = spawn('node', ['server.js'], { env: { ...process.env, PORT, SIMAP_DEMO: '1' }, stdio: 'pipe' });
+const dataDir = mkdtempSync(join(tmpdir(), 'simap-e2e-'));
+const server = spawn('node', ['server.js'], { env: { ...process.env, PORT, SIMAP_DEMO: '1', SIMAP_USERS_FILE: join(dataDir, 'users.json') }, stdio: 'pipe' });
 let browser;
 const results = [];
 function check(name, ok, extra = '') { results.push([name, ok, extra]); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); }
@@ -51,8 +55,30 @@ try {
   await page.click('#toOfferBtn');
   await page.waitForSelector('#offerArea pre');
   check('Offerte-Entwurf enthält Referenz', (await page.locator('#offerArea').innerText()).includes('Strassenbeleuchtung Gemeinde X'));
-  check('Freemium-Zähler sichtbar', (await page.locator('#counterLine').innerText()).includes('1 von 3'));
+  check('Freemium-Zähler pro Konto sichtbar', (await page.locator('#counterLine').innerText()).includes('pro Konto'));
   await page.screenshot({ path: 'shots/desktop.png', fullPage: true });
+
+  // Konto: Registrierung, Abo-Status, Abonnieren ohne Keys → Hinweis
+  await page.goto(BASE + '#konto', { waitUntil: 'networkidle' });
+  await page.fill('#regEmail', 'e2e@test.ch');
+  await page.fill('#regPassword', 'passwort-1');
+  await page.click('#registerForm button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  check('Registrierung meldet Konto an', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
+  check('Abo-Status inaktiv', (await page.locator('#subscriptionBadge').innerText()).includes('inaktiv'));
+  check('Zähler pro Konto nach Registrierung', (await page.locator('#counterLine').innerText()).includes('0 von 3'));
+  await page.click('#subscribeBtn');
+  await page.waitForFunction(() => document.querySelector('#billingError').hidden === false, null, { timeout: 10000 });
+  check('Abonnieren ohne Stripe-Keys → Hinweis statt Crash', (await page.locator('#billingError').innerText()).includes('nicht konfiguriert'));
+  await page.click('#logoutBtn');
+  await page.waitForFunction(() => document.querySelector('#authArea').hidden === false, null, { timeout: 10000 });
+  check('Ausloggen zeigt Login-Formular', await page.locator('#loginForm').isVisible());
+  await page.fill('#loginEmail', 'e2e@test.ch');
+  await page.fill('#loginPassword', 'passwort-1');
+  await page.click('#loginForm button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  check('Login wiederhergestellt', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
+  await page.screenshot({ path: 'shots/desktop-konto.png', fullPage: true });
 
   // Mobile + Drawer
   const m = await browser.newPage({ viewport: { width: 390, height: 844 } });

@@ -24,3 +24,37 @@ Auf dem Host einmalig:
    (`tailscale0`) erlauben (Quelle: Tailscale-Netz `100.64.0.0/10`, Ziel: Port 3100).
 3. Verifizieren von einem anderen Gerät im Tailnet:
    `curl -I http://100.72.226.91:3100/` → erwartet `HTTP/1.1 200 OK`.
+
+## Benutzerkonten
+
+Registrierung + Login sind lokal (JSON-Datei `data/users.json`, Passwörter mit
+scrypt gehasht, Session per HttpOnly-Cookie). Das Gratis-Limit von 3 Analysen
+gilt pro Konto. Über `SIMAP_USERS_FILE` kann der Pfad geändert werden.
+
+## Stripe einrichten
+
+Der Preis wird über `STRIPE_PRICE_ID` konfiguriert — es werden keine
+Produkte/Preise aus dem Code angelegt und keine Keys ins Repo geschrieben.
+Management legt Produkt/Preis separat an:
+
+1. **Produkt + Preis anlegen** (Stripe-Dashboard → Produkte): „SIMAP Solo
+   Monatsabo", **CHF 19, Währung CHF, wiederkehrend monatlich**. Die
+   Preis-ID (`price_…`) in `STRIPE_PRICE_ID` setzen.
+2. **Env-Variablen** setzen:
+   - `STRIPE_SECRET_KEY` — Secret-Key (`sk_test_…` für Test, `sk_live_…` für Live)
+   - `STRIPE_PRICE_ID` — Preis-ID aus Schritt 1
+   - `STRIPE_WEBHOOK_SECRET` — Signing-Secret des Endpunkts aus Schritt 3
+3. **Webhook-Endpunkt** registrieren: URL `https://<deine-Domain>/stripe/webhook`,
+   Events: `checkout.session.completed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`. Das Signing-Secret in
+   `STRIPE_WEBHOOK_SECRET` setzen.
+4. **Test- vs. Live-Modus**: Mit `sk_test_…` und Test-Preis läuft alles mit
+   Testkarten (`4242 4242 4242 4242`). Die **Live-Aktivierung** (Live-Key,
+   Live-Preis, Live-Webhook) erfolgt erst nach Freigabe durch Tim.
+   Ohne Keys zeigt die App eine klare „Stripe nicht konfiguriert"-Meldung;
+   der Checkout-Button führt dann nicht zu Stripe.
+
+Checkout: Server-Route `POST /api/billing/checkout` erzeugt eine Checkout
+Session (`mode: subscription`) für `STRIPE_PRICE_ID`, Success/Cancel-Redirects
+zurück auf die App. Der Webhook setzt den Abo-Status des Kontos
+(aktiv/inaktiv) über Signaturprüfung.

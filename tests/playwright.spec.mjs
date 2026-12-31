@@ -79,25 +79,34 @@ try {
   check('Freemium-Zähler pro Konto sichtbar', (await page.locator('#counterLine').innerText()).includes('pro Konto'));
   await page.screenshot({ path: 'shots/desktop.png', fullPage: true });
 
-  // Konto: Registrierung, Abo-Status, Abonnieren ohne Keys → Hinweis
+  // Konto: Registrierung, Abo-Status, Abonnieren ohne Keys → Live-Zahlungslink
   await page.goto(BASE + '#konto', { waitUntil: 'networkidle' });
   await page.fill('#regEmail', 'e2e@test.ch');
   await page.fill('#regPassword', 'passwort-1');
   await page.click('#registerForm button[type=submit]');
-  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#accountEmail').textContent.includes('e2e@test.ch'), null, { timeout: 10000 });
   check('Registrierung meldet Konto an', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
   check('Abo-Status inaktiv', (await page.locator('#subscriptionBadge').innerText()).includes('inaktiv'));
   check('Zähler pro Konto nach Registrierung', (await page.locator('#counterLine').innerText()).includes('0 von 3'));
-  await page.click('#subscribeBtn');
-  await page.waitForFunction(() => document.querySelector('#billingError').hidden === false, null, { timeout: 10000 });
-  check('Abonnieren ohne Stripe-Keys → Hinweis statt Crash', (await page.locator('#billingError').innerText()).includes('nicht konfiguriert'));
+  check('Abo-Button zeigt CHF-Zahlungslink (Default)', (await page.locator('#subscribeBtn').getAttribute('href')) === 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  check('Manuell-geprüft-Hinweis bei fehlenden Keys', (await page.locator('#billingHint').innerText()).includes('manuell geprüft'));
+  await page.selectOption('#billingRegion', 'eu');
+  await page.waitForFunction(() => document.querySelector('#subscribeBtn').href === 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
+  check('Region EU → EUR-Zahlungslink', (await page.locator('#subscribeBtn').getAttribute('href')) === 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
+  await page.selectOption('#billingRegion', 'ch');
+  await page.waitForFunction(() => document.querySelector('#subscribeBtn').href === 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  check('Region CH → CHF-Zahlungslink', (await page.locator('#subscribeBtn').getAttribute('href')) === 'https://buy.stripe.com/bJe9ASbj1fKD7r87wk2wU0g');
+  // Preisbereich: Region-Auswahl wechselt den Direkt-Link
+  await page.selectOption('#priceRegion', 'eu');
+  await page.waitForFunction(() => document.querySelector('#priceSubscribeLink').href === 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
+  check('Preisbereich EU → EUR-Zahlungslink', (await page.locator('#priceSubscribeLink').getAttribute('href')) === 'https://buy.stripe.com/6oUcN4evd1TN4eW7wk2wU0h');
   await page.click('#logoutBtn');
   await page.waitForFunction(() => document.querySelector('#authArea').hidden === false, null, { timeout: 10000 });
   check('Ausloggen zeigt Login-Formular', await page.locator('#loginForm').isVisible());
   await page.fill('#loginEmail', 'e2e@test.ch');
   await page.fill('#loginPassword', 'passwort-1');
   await page.click('#loginForm button[type=submit]');
-  await page.waitForFunction(() => document.querySelector('#accountArea').hidden === false, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#accountEmail').textContent.includes('e2e@test.ch'), null, { timeout: 10000 });
   check('Login wiederhergestellt', (await page.locator('#accountEmail').innerText()).includes('e2e@test.ch'));
   await page.screenshot({ path: 'shots/desktop-konto.png', fullPage: true });
 

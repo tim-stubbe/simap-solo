@@ -10,7 +10,7 @@ import {
   recordAnalysis, setSubscription, findUserById, findUserByEmail, findUserByCustomerId,
 } from './lib/users.js';
 import {
-  stripeConfig, createCheckoutSession, verifyWebhookSignature, subscriptionStateFromEvent,
+  stripeConfig, createCheckoutSession, verifyWebhookSignature, subscriptionStateFromEvent, paymentLinkFor,
 } from './lib/stripe.js';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -82,14 +82,23 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === '/api/auth/me' && req.method === 'GET') {
       const user = currentUser(req);
-      return json(res, user ? 200 : 401, { ok: Boolean(user), user: user || null, freeLimit: FREE_LIMIT, stripeConfigured: stripeConfig().configured });
+      const cfg = stripeConfig();
+      return json(res, user ? 200 : 401, {
+        ok: Boolean(user), user: user || null, freeLimit: FREE_LIMIT,
+        stripeConfigured: cfg.configured,
+        paymentLinks: { ch: cfg.paymentLinkChf, eu: cfg.paymentLinkEur },
+      });
     }
     if (url.pathname === '/api/billing/checkout' && req.method === 'POST') {
       const user = currentUser(req);
       if (!user) return json(res, 401, { ok: false, error: 'Bitte zuerst einloggen.' });
+      const { region } = await bodyOf(req);
       const cfg = stripeConfig();
       if (!cfg.configured) {
-        return json(res, 503, { ok: false, stripeConfigured: false, error: 'Stripe ist nicht konfiguriert. Bitte STRIPE_SECRET_KEY und STRIPE_PRICE_ID setzen (siehe README: „Stripe einrichten").' });
+        // Ohne Keys: Live-Zahlungslink als Fallback statt „nicht konfiguriert".
+        const link = paymentLinkFor(region);
+        if (link) return json(res, 200, { ok: true, url: link.url, paymentLink: true, region: link.region, amount: link.amount });
+        return json(res, 503, { ok: false, stripeConfigured: false, error: 'Unbekannte Region. Erlaubt: ch oder eu.' });
       }
       try {
         const origin = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
